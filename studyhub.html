@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyHub — Programming Timetable</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple:    #7F77DD;
+    --purple-bg: #EEEDFE;
+    --purple-dk: #3C3489;
+    --teal:      #1D9E75;
+    --teal-bg:   #E1F5EE;
+    --teal-dk:   #085041;
+    --amber:     #BA7517;
+    --amber-bg:  #FAEEDA;
+    --coral:     #D85A30;
+    --coral-bg:  #FAECE7;
+    --blue:      #185FA5;
+    --blue-bg:   #E6F1FB;
+    --gray:      #5F5E5A;
+    --gray-bg:   #F1EFE8;
+    --bg:        #F5F4F1;
+    --surface:   #ffffff;
+    --text:      #1a1a1a;
+    --muted:     #6b6b68;
+    --border:    rgba(0,0,0,0.1);
+    --border-md: rgba(0,0,0,0.18);
+    --radius:    12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: .85rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  }
+  .logo {
+    font-size: 17px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+  }
+  .logo-mark {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--purple);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 16px;
+  }
+  .clock-block {
+    text-align: right;
+  }
+  .clock-time {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+  }
+  .clock-date {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── Alert Banner ── */
+  .alert-banner {
+    background: var(--purple-bg);
+    border: 1.5px solid var(--purple);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    animation: alertPulse 2s ease-in-out infinite;
+  }
+  @keyframes alertPulse {
+    0%, 100% { border-color: var(--purple); }
+    50% { border-color: var(--purple-dk); }
+  }
+  .alert-icon {
+    font-size: 26px;
+    color: var(--purple);
+    flex-shrink: 0;
+    animation: shake .5s ease-in-out infinite alternate;
+  }
+  @keyframes shake {
+    0% { transform: rotate(-8deg); }
+    100% { transform: rotate(8deg); }
+  }
+  .alert-body { flex: 1; }
+  .alert-body strong { display: block; font-size: 15px; font-weight: 600; color: var(--purple-dk); }
+  .alert-body p { font-size: 13px; color: #534AB7; margin-top: 2px; }
+  .alert-dismiss {
+    background: #fff;
+    border: 0.5px solid var(--purple);
+    border-radius: var(--radius-sm);
+    padding: 5px 12px;
+    font-size: 13px;
+    color: var(--purple-dk);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .alert-dismiss:hover { background: var(--purple-bg); }
+
+  /* ── Countdown Card ── */
+  .countdown-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .cd-icon { font-size: 26px; color: var(--purple); flex-shrink: 0; }
+  .cd-info { flex: 1; min-width: 0; }
+  .cd-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 3px; }
+  .cd-subject { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-bar-wrap { margin-top: 7px; background: var(--bg); border-radius: 4px; height: 5px; overflow: hidden; }
+  .cd-bar { height: 100%; border-radius: 4px; background: var(--purple); transition: width .8s ease; }
+  .cd-timer {
+    font-size: 28px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--purple-dk);
+    letter-spacing: .03em;
+    flex-shrink: 0;
+  }
+
+  /* ── Container ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 5px;
+    margin-bottom: 1.25rem;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 8px;
+    text-align: center;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all .15s;
+  }
+  .tab:hover { background: var(--bg); color: var(--text); }
+  .tab.active {
+    background: var(--purple-bg);
+    color: var(--purple-dk);
+    font-weight: 500;
+    border: 0.5px solid rgba(127,119,221,.3);
+  }
+  .tab i { font-size: 16px; }
+
+  /* ── Timetable ── */
+  .section-label {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    margin-bottom: .75rem;
+  }
+  .timetable {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+  .tt-head {
+    display: grid;
+    grid-template-columns: 75px 1fr 1fr 95px;
+    padding: .6rem 1rem;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    gap: 8px;
+  }
+  .tt-row {
+    display: grid;
+    grid-template-columns: 75px 1fr 1fr 95px;
+    padding: .85rem 1rem;
+    border-bottom: 0.5px solid var(--border);
+    align-items: center;
+    gap: 8px;
+    transition: background .1s;
+  }
+  .tt-row:last-child { border-bottom: none; }
+  .tt-row.active-row { background: var(--purple-bg); }
+  .tt-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    width: fit-content;
+  }
+  .topic-cell { font-size: 13px; color: var(--muted); }
+  .status-cell { font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  .status-now { color: var(--teal-dk); font-weight: 500; }
+  .status-next { color: var(--purple); }
+  .status-done { color: var(--muted); }
+  .blink-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--teal);
+    display: inline-block;
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.2} }
+
+  /* ── Language Cards ── */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .lang-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    transition: border-color .15s, transform .1s;
+    user-select: none;
+  }
+  .lang-card:hover { border-color: var(--border-md); transform: translateY(-1px); }
+  .lang-card.open { border-color: var(--purple); background: var(--purple-bg); }
+  .lang-emoji { font-size: 26px; margin-bottom: 8px; display: block; }
+  .lang-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .lang-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .lang-expand { font-size: 12px; color: var(--purple); display: flex; align-items: center; gap: 4px; }
+  .lang-card.open .lang-expand i { transform: rotate(180deg); }
+  .lang-topics { display: none; margin-top: 12px; border-top: 0.5px solid var(--border); padding-top: 10px; }
+  .lang-card.open .lang-topics { display: block; }
+  .lang-topic { font-size: 12.5px; color: var(--muted); padding: 4px 0; display: flex; align-items: center; gap: 7px; }
+  .lang-topic i { font-size: 14px; color: var(--purple); flex-shrink: 0; }
+  .lang-study-btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 7px;
+    background: var(--purple);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+  }
+  .lang-study-btn:hover { opacity: .9; }
+
+  /* ── Progress ── */
+  .progress-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .prog-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .prog-row:last-child { margin-bottom: 0; }
+  .prog-name { font-size: 13px; font-weight: 500; width: 95px; flex-shrink: 0; }
+  .prog-track { flex: 1; background: var(--bg); border-radius: 6px; height: 10px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+  .prog-pct { font-size: 13px; font-weight: 500; width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* ── Tip Box ── */
+  .tip-box {
+    background: var(--teal-bg);
+    border: 0.5px solid #5DCAA5;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+  .tip-box i { font-size: 18px; color: var(--teal-dk); flex-shrink: 0; margin-top: 2px; }
+  .tip-box p { font-size: 13px; color: var(--teal-dk); line-height: 1.6; }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .stat-value { font-size: 24px; font-weight: 600; color: var(--purple-dk); }
+  .stat-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 0.5px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  /* Notification permission prompt */
+  .notif-bar {
+    background: var(--amber-bg);
+    border: 0.5px solid #EF9F27;
+    border-radius: var(--radius);
+    padding: .75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    font-size: 13px;
+    color: var(--amber);
+  }
+  .notif-bar button {
+    margin-left: auto;
+    background: #BA7517;
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  @media (max-width: 600px) {
+    .tt-head, .tt-row {
+      grid-template-columns: 60px 1fr 90px;
+    }
+    .tt-head span:nth-child(3),
+    .tt-row .topic-cell { display: none; }
+    .cd-timer { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark"><i class="ti ti-code" style="color:#fff;font-size:16px"></i></div>
+    StudyHub
+  </div>
+  <div class="clock-block">
+    <div class="clock-time" id="clockTime">--:-- --</div>
+    <div class="clock-date" id="clockDate">Loading...</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+
+  <!-- Notification Permission Bar -->
+  <div class="notif-bar" id="notifBar">
+    <i class="ti ti-bell" style="font-size:18px;color:#BA7517"></i>
+    <span>Enable browser notifications to get pop-up alerts when study time starts!</span>
+    <button onclick="requestNotifPerm()">Enable Alerts</button>
+  </div>
+
+  <!-- Alert Banner (hidden by default) -->
+  <div class="alert-banner" id="alertBanner">
+    <i class="ti ti-bell-ringing alert-icon"></i>
+    <div class="alert-body">
+      <strong id="alertTitle">Time to study!</strong>
+      <p id="alertMsg">Your session is starting now. Get your materials ready and focus!</p>
+    </div>
+    <button class="alert-dismiss" onclick="dismissAlert()">Dismiss</button>
+  </div>
+
+  <!-- Countdown -->
+  <div class="countdown-card">
+    <i class="ti ti-hourglass-high cd-icon"></i>
+    <div class="cd-info">
+      <div class="cd-label">Next session</div>
+      <div class="cd-subject" id="nextSubject">Loading...</div>
+      <div class="cd-bar-wrap"><div class="cd-bar" id="dayBar" style="width:0%"></div></div>
+    </div>
+    <div class="cd-timer" id="cdTimer">--:--:--</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Sessions today</div>
+      <div class="stat-value">7</div>
+      <div class="stat-note">scheduled classes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Languages</div>
+      <div class="stat-value">5</div>
+      <div class="stat-note">Python, Java, C/C++, JS, HTML</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Study hours</div>
+      <div class="stat-value" id="statHours">9h</div>
+      <div class="stat-note">today's target</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg. progress</div>
+      <div class="stat-value">53%</div>
+      <div class="stat-note">across all languages</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('timetable',this)">
+      <i class="ti ti-calendar"></i> Timetable
+    </button>
+    <button class="tab" onclick="switchTab('languages',this)">
+      <i class="ti ti-code"></i> Languages
+    </button>
+    <button class="tab" onclick="switchTab('progress',this)">
+      <i class="ti ti-chart-bar"></i> Progress
+    </button>
+  </div>
+
+  <!-- ── TIMETABLE TAB ── -->
+  <div id="tab-timetable">
+    <p class="section-label">Daily study schedule</p>
+    <div class="timetable">
+      <div class="tt-head">
+        <span>Time</span>
+        <span>Subject</span>
+        <span class="topic-cell">Topic</span>
+        <span>Status</span>
+      </div>
+      <div id="ttBody"></div>
+    </div>
+    <div class="tip-box">
+      <i class="ti ti-bulb"></i>
+      <p>Tip: Use the Pomodoro method — study 25 minutes, rest 5 minutes. After 4 cycles, take a 20-minute break. Consistency beats intensity!</p>
+    </div>
+  </div>
+
+  <!-- ── LANGUAGES TAB ── -->
+  <div id="tab-languages" style="display:none">
+    <p class="section-label">Programming languages to master</p>
+    <div class="lang-grid" id="langGrid"></div>
+    <div class="tip-box">
+      <i class="ti ti-rocket"></i>
+      <p>Start with Python if you're new to programming — it has clean syntax and is used in web, data science, and AI. Then expand to Java and C++ for deeper understanding.</p>
+    </div>
+  </div>
+
+  <!-- ── PROGRESS TAB ── -->
+  <div id="tab-progress" style="display:none">
+    <p class="section-label">Weekly learning progress</p>
+    <div class="progress-card" id="progressSection"></div>
+    <div class="tip-box">
+      <i class="ti ti-star"></i>
+      <p>You're making great progress! Even 30 minutes of daily practice compounds over time. Review yesterday's topics before starting new ones to solidify your understanding.</p>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  StudyHub &mdash; Your personal programming timetable &bull; Built for focused learning
+</div>
+
+<script>
+const schedule = [
+  { time:'06:00', end:'07:00', subject:'Python',      color:'#534AB7', bg:'#EEEDFE', topic:'Basics & Variables',   icon:'🐍' },
+  { time:'08:00', end:'09:30', subject:'HTML & CSS',  color:'#0F6E56', bg:'#E1F5EE', topic:'Web Layout & Flex',   icon:'🎨' },
+  { time:'10:00', end:'11:30', subject:'JavaScript',  color:'#854F0B', bg:'#FAEEDA', topic:'DOM & Events',         icon:'🌐' },
+  { time:'13:00', end:'14:30', subject:'Java',        color:'#993C1D', bg:'#FAECE7', topic:'OOP & Classes',        icon:'☕' },
+  { time:'15:00', end:'16:30', subject:'C / C++',     color:'#185FA5', bg:'#E6F1FB', topic:'Pointers & Memory',   icon:'⚙️' },
+  { time:'18:00', end:'19:00', subject:'Python',      color:'#534AB7', bg:'#EEEDFE', topic:'Problem Solving',      icon:'🐍' },
+  { time:'20:00', end:'21:00', subject:'Revision',    color:'#444441', bg:'#F1EFE8', topic:'All Languages',        icon:'📖' },
+];
+
+const languages = [
+  { name:'Python',     emoji:'🐍', desc:'Beginner-friendly, great for AI & data',
+    color:'#534AB7', bg:'#EEEDFE',
+    topics:['Variables & Data Types','Loops & Conditionals','Functions & Modules','File I/O & Exceptions','Libraries: NumPy, Pandas'],
+    url:'https://docs.python.org/3/tutorial/' },
+  { name:'Java',       emoji:'☕', desc:'Object-oriented, used in enterprise & Android',
+    color:'#993C1D', bg:'#FAECE7',
+    topics:['Classes & Objects','Inheritance & Polymorphism','Interfaces & Abstraction','Collections Framework','Exception Handling'],
+    url:'https://docs.oracle.com/javase/tutorial/' },
+  { name:'C / C++',   emoji:'⚙️', desc:'System-level, high performance computing',
+    color:'#185FA5', bg:'#E6F1FB',
+    topics:['Pointers & References','Dynamic Memory (malloc/new)','Structs & Unions','File I/O','Data Structures'],
+    url:'https://cplusplus.com/doc/tutorial/' },
+  { name:'JavaScript', emoji:'🌐', desc:'Web interactivity, front-end & back-end',
+    color:'#854F0B', bg:'#FAEEDA',
+    topics:['Variables & Scope','DOM Manipulation','Events & Callbacks','ES6+ Syntax','Async / Promises / Fetch'],
+    url:'https://javascript.info/' },
+  { name:'HTML & CSS', emoji:'🎨', desc:'Building and styling web pages',
+    color:'#0F6E56', bg:'#E1F5EE',
+    topics:['HTML5 Structure','CSS Selectors & Specificity','Flexbox & Grid','Responsive Design','CSS Variables & Animations'],
+    url:'https://developer.mozilla.org/en-US/docs/Learn' },
+];
+
+const progressData = [
+  { name:'Python',     pct:65, color:'#7F77DD' },
+  { name:'Java',       pct:40, color:'#D85A30' },
+  { name:'C / C++',   pct:30, color:'#378ADD' },
+  { name:'JavaScript', pct:55, color:'#BA7517' },
+  { name:'HTML & CSS', pct:75, color:'#1D9E75' },
+];
+
+// ── Utilities ──
+function parseMin(t) { const [h,m]=t.split(':').map(Number); return h*60+m; }
+function nowMin() { const n=new Date(); return n.getHours()*60+n.getMinutes(); }
+function nowSec() { return new Date().getSeconds(); }
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function getStatus(s) {
+  const now=nowMin(), st=parseMin(s.time), en=parseMin(s.end);
+  if(now>=st && now<en) return 'now';
+  if(now<st)            return 'upcoming';
+  return 'done';
+}
+
+// ── Timetable ──
+function buildTimetable() {
+  const body = document.getElementById('ttBody');
+  body.innerHTML = '';
+  schedule.forEach(s => {
+    const st = getStatus(s);
+    const row = document.createElement('div');
+    row.className = 'tt-row' + (st==='now' ? ' active-row' : '');
+
+    let statusHtml = '';
+    if(st==='now') {
+      statusHtml = `<div class="status-cell status-now"><span class="blink-dot"></span> In Progress</div>`;
+    } else if(st==='upcoming') {
+      statusHtml = `<div class="status-cell status-next"><i class="ti ti-clock" style="font-size:13px"></i> Upcoming</div>`;
+    } else {
+      statusHtml = `<div class="status-cell status-done"><i class="ti ti-check" style="font-size:13px"></i> Done</div>`;
+    }
+
+    row.innerHTML = `
+      <div class="tt-time">${s.time}</div>
+      <div><span class="badge" style="background:${s.bg};color:${s.color}">${s.icon} ${s.subject}</span></div>
+      <div class="topic-cell">${s.topic}</div>
+      ${statusHtml}`;
+    body.appendChild(row);
+  });
+}
+
+// ── Languages ──
+function buildLanguages() {
+  const grid = document.getElementById('langGrid');
+  grid.innerHTML = '';
+  languages.forEach(l => {
+    const card = document.createElement('div');
+    card.className = 'lang-card';
+    card.innerHTML = `
+      <span class="lang-emoji">${l.emoji}</span>
+      <div class="lang-title">${l.name}</div>
+      <div class="lang-sub">${l.desc}</div>
+      <div class="lang-expand"><i class="ti ti-chevron-down" style="font-size:14px"></i> tap to explore</div>
+      <div class="lang-topics">
+        ${l.topics.map(t=>`<div class="lang-topic"><i class="ti ti-point-filled"></i>${t}</div>`).join('')}
+        <a class="lang-study-btn" href="${l.url}" target="_blank" rel="noopener">
+          <i class="ti ti-external-link" style="font-size:13px"></i> Open Docs
+        </a>
+      </div>`;
+    card.addEventListener('click', e => {
+      if(e.target.closest('a')) return;
+      card.classList.toggle('open');
+    });
+    grid.appendChild(card);
+  });
+}
+
+// ── Progress ──
+function buildProgress() {
+  const sec = document.getElementById('progressSection');
+  sec.innerHTML = '';
+  progressData.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'prog-row';
+    row.innerHTML = `
+      <div class="prog-name">${p.name}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${p.pct}%;background:${p.color}"></div></div>
+      <div class="prog-pct" style="color:${p.color}">${p.pct}%</div>`;
+    sec.appendChild(row);
+  });
+}
+
+// ── Clock ──
+function updateClock() {
+  const n = new Date();
+  const h = n.getHours(), m = n.getMinutes(), s = n.getSeconds();
+  const ampm = h>=12?'PM':'AM';
+  const hh = h%12||12;
+  document.getElementById('clockTime').textContent =
+    `${pad(hh)}:${pad(m)}:${pad(s)} ${ampm}`;
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('clockDate').textContent =
+    `${days[n.getDay()]}, ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()}`;
+}
+
+// ── Countdown ──
+let alerted = {};
+function updateCountdown() {
+  const now = nowMin();
+  const sec = nowSec();
+  const totalDayMins = 24*60;
+  document.getElementById('dayBar').style.width = Math.round((now/totalDayMins)*100)+'%';
+
+  let current=null, next=null;
+  for(const s of schedule) {
+    const st = getStatus(s);
+    if(st==='now')      { current=s; break; }
+    if(st==='upcoming') { next=s;    break; }
+  }
+
+  if(current) {
+    const endM = parseMin(current.end);
+    const remSec = (endM - now)*60 - sec;
+    document.getElementById('nextSubject').textContent =
+      `📚 ${current.subject} — ${current.topic} (in progress until ${current.end})`;
+    document.getElementById('cdTimer').textContent =
+      `${pad(Math.floor(remSec/3600))}:${pad(Math.floor((remSec%3600)/60))}:${pad(remSec%60)} left`;
+    showAlert(current);
+  } else if(next) {
+    const startM = parseMin(next.time);
+    let remSec = (startM - now)*60 - sec;
+    if(remSec < 0) remSec = 0;
+    document.getElementById('nextSubject').textContent =
+      `${next.icon} ${next.subject} — ${next.topic} at ${next.time}`;
+    document.getElementById('cdTimer').textContent =
+      `${pad(Math.floor(remSec/3600))}:${pad(Math.floor((remSec%3600)/60))}:${pad(remSec%60)}`;
+    if(remSec === 0) showAlert(next);
+  } else {
+    document.getElementById('nextSubject').textContent = '🎉 All sessions complete — great work today!';
+    document.getElementById('cdTimer').textContent = '—';
+  }
+}
+
+// ── Alert ──
+function showAlert(s) {
+  if(alerted[s.time+s.subject]) return;
+  alerted[s.time+s.subject] = true;
+  document.getElementById('alertTitle').textContent =
+    `⏰ Study Time: ${s.icon} ${s.subject}`;
+  document.getElementById('alertMsg').textContent =
+    `Topic: "${s.topic}". Your session starts at ${s.time}. Open your books and focus!`;
+  document.getElementById('alertBanner').style.display = 'flex';
+  if('Notification' in window && Notification.permission==='granted') {
+    new Notification(`📚 Study Time: ${s.subject}`, {
+      body: `Topic: ${s.topic}. Starting now at ${s.time}!`,
+    });
+  }
+}
+
+function dismissAlert() {
+  document.getElementById('alertBanner').style.display = 'none';
+}
+
+// ── Notification permission ──
+function requestNotifPerm() {
+  if('Notification' in window) {
+    Notification.requestPermission().then(p => {
+      if(p==='granted') document.getElementById('notifBar').style.display='none';
+    });
+  }
+}
+
+if('Notification' in window) {
+  if(Notification.permission==='granted') {
+    document.getElementById('notifBar').style.display='none';
+  } else if(Notification.permission==='denied') {
+    document.getElementById('notifBar').style.display='none';
+  }
+}
+
+// ── Tabs ──
+function switchTab(name, btn) {
+  ['timetable','languages','progress'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Init ──
+buildTimetable();
+buildLanguages();
+buildProgress();
+updateClock();
+updateCountdown();
+setInterval(() => {
+  updateClock();
+  updateCountdown();
+  buildTimetable();
+}, 1000);
+</script>
+</body>
+</html>
